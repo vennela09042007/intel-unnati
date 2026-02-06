@@ -1,0 +1,3308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Email Triage Assistant | Smart Email Management</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #818cf8;
+            --secondary: #10b981;
+            --secondary-dark: #059669;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --light: #f8fafc;
+            --dark: #1e293b;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-600: #4b5563;
+            --gray-700: #374151;
+            --border: #e2e8f0;
+            --card-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            --hover-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f6f9ff 0%, #f0f4ff 100%);
+            color: var(--dark);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        /* Enhanced Navigation */
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 15px 30px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--card-shadow);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            position: sticky;
+            top: 20px;
+            z-index: 100;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: transform 0.3s;
+        }
+        
+        .logo:hover {
+            transform: translateY(-2px);
+        }
+        
+        .logo-icon {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.2);
+        }
+        
+        .logo-text h1 {
+            font-size: 24px;
+            color: var(--dark);
+            background: linear-gradient(135deg, var(--dark) 0%, var(--gray-600) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .logo-text p {
+            color: var(--gray-600);
+            font-size: 14px;
+        }
+        
+        .nav-links {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .nav-link {
+            padding: 12px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 500;
+            color: var(--gray-600);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .nav-link::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%);
+            transition: width 0.3s ease;
+            border-radius: 3px 3px 0 0;
+        }
+        
+        .nav-link:hover {
+            background: var(--gray-100);
+            color: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+        
+        .nav-link:hover::before {
+            width: 80%;
+        }
+        
+        .nav-link.active {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .nav-link.active::before {
+            width: 100%;
+            background: white;
+            height: 2px;
+        }
+        
+        .nav-badge {
+            background: var(--danger);
+            color: white;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            margin-left: 5px;
+        }
+        
+        /* Page Container */
+        .page-container {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .page-container.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Enhanced Home Page */
+        .hero-section {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(16, 185, 129, 0.05) 100%);
+            border-radius: 24px;
+            padding: 60px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .hero-section::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.1) 0%, transparent 70%);
+            z-index: 0;
+        }
+        
+        .hero-content {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .hero-title {
+            font-size: 56px;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, var(--dark) 0%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+        
+        .hero-subtitle {
+            font-size: 20px;
+            color: var(--gray-600);
+            max-width: 700px;
+            margin: 0 auto 40px;
+            line-height: 1.7;
+        }
+        
+        .btn {
+            padding: 14px 32px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin: 5px;
+            font-size: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 5px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.5);
+            opacity: 0;
+            border-radius: 100%;
+            transform: scale(1, 1) translate(-50%);
+            transform-origin: 50% 50%;
+        }
+        
+        .btn:focus:not(:active)::after {
+            animation: ripple 1s ease-out;
+        }
+        
+        @keyframes ripple {
+            0% {
+                transform: scale(0, 0);
+                opacity: 0.5;
+            }
+            100% {
+                transform: scale(20, 20);
+                opacity: 0;
+            }
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 25px rgba(99, 102, 241, 0.4);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--secondary) 0%, var(--secondary-dark) 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+        
+        .btn-secondary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 25px rgba(16, 185, 129, 0.4);
+        }
+        
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-bottom: 50px;
+        }
+        
+        .feature-card {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 16px;
+            padding: 35px;
+            box-shadow: var(--card-shadow);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(10px);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: var(--hover-shadow);
+            border-color: var(--primary-light);
+        }
+        
+        .feature-icon {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            width: 70px;
+            height: 70px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            margin-bottom: 25px;
+            box-shadow: 0 6px 15px rgba(99, 102, 241, 0.3);
+        }
+        
+        .feature-title {
+            font-size: 22px;
+            margin-bottom: 15px;
+            color: var(--dark);
+            font-weight: 700;
+        }
+        
+        /* Enhanced Dashboard */
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 35px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        
+        .dashboard-header h2 {
+            font-size: 32px;
+            background: linear-gradient(135deg, var(--dark) 0%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+        
+        .stats-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: var(--card-shadow);
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%);
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--hover-shadow);
+        }
+        
+        .stat-value {
+            font-size: 42px;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 8px;
+            line-height: 1;
+        }
+        
+        .stat-label {
+            color: var(--gray-600);
+            font-size: 15px;
+            font-weight: 500;
+        }
+        
+        .stat-change {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+        
+        .change-positive {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--secondary-dark);
+        }
+        
+        .change-negative {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 30px;
+        }
+        
+        @media (max-width: 1200px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .email-list-container {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(10px);
+        }
+        
+        .email-list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--gray-100);
+        }
+        
+        .email-search {
+            padding: 12px 20px;
+            border: 2px solid var(--gray-200);
+            border-radius: 12px;
+            width: 300px;
+            font-size: 15px;
+            transition: all 0.3s;
+            background: white;
+        }
+        
+        .email-search:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+        
+        .email-filters {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+        
+        .filter-btn {
+            padding: 10px 20px;
+            border: 2px solid var(--gray-200);
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+            color: var(--gray-700);
+        }
+        
+        .filter-btn:hover {
+            border-color: var(--primary-light);
+            background: var(--gray-50);
+        }
+        
+        .filter-btn.active {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        .email-list {
+            max-height: 600px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+        
+        .email-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .email-list::-webkit-scrollbar-track {
+            background: var(--gray-100);
+            border-radius: 3px;
+        }
+        
+        .email-list::-webkit-scrollbar-thumb {
+            background: var(--primary-light);
+            border-radius: 3px;
+        }
+        
+        .email-item {
+            background: white;
+            border-radius: 14px;
+            padding: 25px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            position: relative;
+        }
+        
+        .email-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+            border-color: var(--primary-light);
+        }
+        
+        .email-item.selected {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(99, 102, 241, 0.1) 100%);
+            border-color: var(--primary);
+        }
+        
+        .email-item.unread {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.08) 0%, rgba(99, 102, 241, 0.12) 100%);
+        }
+        
+        .email-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+        
+        .email-sender-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .sender-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 18px;
+        }
+        
+        .email-sender {
+            font-weight: 700;
+            color: var(--dark);
+            font-size: 16px;
+        }
+        
+        .email-subject {
+            font-weight: 700;
+            color: var(--dark);
+            margin: 12px 0;
+            font-size: 18px;
+        }
+        
+        .email-preview {
+            color: var(--gray-600);
+            font-size: 15px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        .email-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .email-tag {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+        
+        .tag-urgent {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+        
+        .tag-work {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary-dark);
+        }
+        
+        .tag-personal {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--secondary-dark);
+        }
+        
+        .ai-panel {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(10px);
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+        }
+        
+        .ai-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--gray-100);
+        }
+        
+        .ai-icon {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: 0 6px 15px rgba(99, 102, 241, 0.3);
+        }
+        
+        /* Enhanced Analytics */
+        .analytics-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 30px;
+        }
+        
+        @media (max-width: 1024px) {
+            .analytics-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .chart-card {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(10px);
+        }
+        
+        .chart-card h3 {
+            margin-bottom: 25px;
+            color: var(--dark);
+            font-size: 20px;
+            font-weight: 700;
+        }
+        
+        .chart-canvas {
+            width: 100% !important;
+            height: 300px !important;
+        }
+        
+        /* Enhanced Settings */
+        .settings-container {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(10px);
+        }
+        
+        .settings-section {
+            margin-bottom: 40px;
+            padding-bottom: 30px;
+            border-bottom: 2px solid var(--gray-100);
+        }
+        
+        .settings-section h3 {
+            margin-bottom: 25px;
+            color: var(--dark);
+            font-size: 22px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .settings-section h3 i {
+            color: var(--primary);
+        }
+        
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .setting-item {
+            background: white;
+            border-radius: 14px;
+            padding: 25px;
+            border: 2px solid var(--gray-100);
+            transition: all 0.3s;
+        }
+        
+        .setting-item:hover {
+            border-color: var(--primary-light);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+        }
+        
+        .setting-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+        
+        .setting-title {
+            font-weight: 700;
+            color: var(--dark);
+            font-size: 16px;
+        }
+        
+        .setting-description {
+            color: var(--gray-600);
+            font-size: 14px;
+            line-height: 1.6;
+            margin-top: 8px;
+        }
+        
+        /* Enhanced Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 64px;
+            height: 34px;
+        }
+        
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--gray-300);
+            transition: .4s;
+            border-radius: 34px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        input:checked + .slider {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(30px);
+        }
+        
+        /* Modal Enhancements */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .modal.active {
+            display: flex;
+            animation: modalFadeIn 0.3s ease;
+        }
+        
+        @keyframes modalFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 24px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: modalSlideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        @keyframes modalSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--gray-100);
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: var(--gray-600);
+            transition: all 0.3s;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-close:hover {
+            background: var(--gray-100);
+            color: var(--danger);
+            transform: rotate(90deg);
+        }
+        
+        /* Loading Animation */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(99, 102, 241, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--primary);
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Enhanced AI Suggestions */
+        .ai-suggestion {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(16, 185, 129, 0.05) 100%);
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(99, 102, 241, 0.1);
+            transition: all 0.3s;
+        }
+        
+        .ai-suggestion:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.15);
+        }
+        
+        .suggestion-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+        
+        .suggestion-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+        }
+        
+        /* Enhanced Slideshow */
+        .slideshow-container {
+            position: relative;
+            max-width: 1000px;
+            margin: 60px auto;
+            background: white;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .slides {
+            display: flex;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .slide {
+            min-width: 100%;
+            padding: 80px 60px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .slide-icon {
+            font-size: 80px;
+            margin-bottom: 40px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .slide-title {
+            font-size: 36px;
+            margin-bottom: 25px;
+            color: var(--dark);
+            font-weight: 800;
+            line-height: 1.2;
+        }
+        
+        .slide-text {
+            font-size: 20px;
+            color: var(--gray-600);
+            max-width: 700px;
+            line-height: 1.7;
+            margin-bottom: 40px;
+        }
+        
+        /* Progress Indicator */
+        .progress-bar {
+            height: 4px;
+            background: var(--gray-200);
+            border-radius: 2px;
+            overflow: hidden;
+            margin: 40px auto 20px;
+            max-width: 400px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%);
+            width: 25%;
+            transition: width 0.3s;
+        }
+        
+        /* Notification System */
+        .notification {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: white;
+            border-radius: 14px;
+            padding: 20px 25px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            z-index: 10000;
+            transform: translateX(400px);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            max-width: 350px;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.success {
+            border-left: 4px solid var(--secondary);
+        }
+        
+        .notification.error {
+            border-left: 4px solid var(--danger);
+        }
+        
+        .notification.info {
+            border-left: 4px solid var(--primary);
+        }
+        
+        .notification.warning {
+            border-left: 4px solid var(--warning);
+        }
+        
+        .notification-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+        
+        .notification.success .notification-icon {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--secondary);
+        }
+        
+        .notification.error .notification-icon {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+        
+        /* Quick Actions */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        .action-btn {
+            padding: 18px 15px;
+            border-radius: 12px;
+            background: white;
+            border: 2px solid var(--gray-200);
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            text-align: center;
+        }
+        
+        .action-btn:hover {
+            border-color: var(--primary);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.15);
+        }
+        
+        .action-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 22px;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .navbar {
+                flex-direction: column;
+                gap: 20px;
+                padding: 20px;
+            }
+            
+            .nav-links {
+                width: 100%;
+                overflow-x: auto;
+                padding-bottom: 10px;
+            }
+            
+            .hero-title {
+                font-size: 36px;
+            }
+            
+            .hero-section {
+                padding: 40px 20px;
+            }
+            
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .analytics-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .modal-content {
+                padding: 25px;
+            }
+        }
+        
+        /* Dark Mode Support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+                color: #e2e8f0;
+            }
+            
+            .navbar, .feature-card, .stat-card, 
+            .email-list-container, .ai-panel, .chart-card,
+            .settings-container, .modal-content {
+                background: rgba(30, 41, 59, 0.9);
+                color: #e2e8f0;
+                border-color: rgba(255, 255, 255, 0.1);
+            }
+            
+            .email-item, .setting-item, .action-btn {
+                background: rgba(45, 55, 72, 0.9);
+                color: #e2e8f0;
+            }
+            
+            .email-search {
+                background: rgba(30, 41, 59, 0.9);
+                border-color: #475569;
+                color: #e2e8f0;
+            }
+            
+            .filter-btn {
+                background: rgba(30, 41, 59, 0.9);
+                border-color: #475569;
+                color: #e2e8f0;
+            }
+            
+            .filter-btn.active {
+                background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            }
+            
+            .notification {
+                background: rgba(30, 41, 59, 0.95);
+                color: #e2e8f0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="logo" onclick="navigateTo('home')">
+            <div class="logo-icon">
+                <i class="fas fa-envelope-open-text"></i>
+            </div>
+            <div class="logo-text">
+                <h1>AI Email Triage</h1>
+                <p>Smart Email Management Assistant</p>
+            </div>
+        </div>
+        <div class="nav-links">
+            <div class="nav-link active" data-page="home">
+                <i class="fas fa-home"></i> Home
+            </div>
+            <div class="nav-link" data-page="dashboard">
+                <i class="fas fa-tachometer-alt"></i> Dashboard
+                <span class="nav-badge" id="unread-badge">7</span>
+            </div>
+            <div class="nav-link" data-page="analytics">
+                <i class="fas fa-chart-bar"></i> Analytics
+            </div>
+            <div class="nav-link" data-page="settings">
+                <i class="fas fa-cog"></i> Settings
+            </div>
+            <div class="nav-link" onclick="toggleDarkMode()">
+                <i class="fas fa-moon"></i> Theme
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Home Page -->
+        <div class="page-container active" id="home-page">
+            <div class="hero-section">
+                <div class="hero-content">
+                    <h1 class="hero-title">Revolutionize Your Email Workflow with AI</h1>
+                    <p class="hero-subtitle">Intelligent email management that saves you hours every day. Our AI assistant organizes, prioritizes, and helps you respond to emails with unprecedented efficiency.</p>
+                    <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+                        <button class="btn btn-primary" onclick="navigateTo('dashboard')">
+                            <i class="fas fa-rocket"></i> Get Started
+                        </button>
+                        <button class="btn btn-secondary" onclick="showDemo()">
+                            <i class="fas fa-play-circle"></i> Watch Demo
+                        </button>
+                        <button class="btn btn-primary" onclick="importEmails()">
+                            <i class="fas fa-upload"></i> Import Emails
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Overview -->
+            <div class="stats-cards" style="margin-top: 40px;">
+                <div class="stat-card">
+                    <div class="stat-value" id="time-saved-overview">24.5h</div>
+                    <div class="stat-label">Time Saved This Week</div>
+                    <span class="stat-change change-positive">+12%</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="emails-processed">347</div>
+                    <div class="stat-label">Emails Processed</div>
+                    <span class="stat-change change-positive">+8%</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="ai-accuracy">96%</div>
+                    <div class="stat-label">AI Accuracy Rate</div>
+                    <span class="stat-change change-positive">+3%</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="response-time">2.4h</div>
+                    <div class="stat-label">Avg Response Time</div>
+                    <span class="stat-change change-negative">-15%</span>
+                </div>
+            </div>
+
+            <!-- Feature Slideshow -->
+            <div class="slideshow-container">
+                <div class="slides" id="slides">
+                    <div class="slide">
+                        <div class="slide-icon">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <h2 class="slide-title">AI-Powered Summarization</h2>
+                        <p class="slide-text">Transform lengthy email threads into concise summaries with key points, decisions, and action items highlighted automatically.</p>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 25%;"></div>
+                        </div>
+                    </div>
+                    <div class="slide">
+                        <div class="slide-icon">
+                            <i class="fas fa-tags"></i>
+                        </div>
+                        <h2 class="slide-title">Intelligent Categorization</h2>
+                        <p class="slide-text">Automatically organizes emails into categories based on content analysis, sender importance, and your preferences.</p>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 50%;"></div>
+                        </div>
+                    </div>
+                    <div class="slide">
+                        <div class="slide-icon">
+                            <i class="fas fa-reply"></i>
+                        </div>
+                        <h2 class="slide-title">Smart Reply Generation</h2>
+                        <p class="slide-text">Get context-aware reply suggestions that match your tone and style, ready to send with one click.</p>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 75%;"></div>
+                        </div>
+                    </div>
+                    <div class="slide">
+                        <div class="slide-icon">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <h2 class="slide-title">Advanced Analytics</h2>
+                        <p class="slide-text">Track your email habits, productivity metrics, and AI performance with detailed insights and reports.</p>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 100%;"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <button class="slide-nav prev-slide" onclick="prevSlide()">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <button class="slide-nav next-slide" onclick="nextSlide()">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+
+            <!-- Features Grid -->
+            <h2 style="text-align: center; margin: 60px 0 30px; font-size: 36px; color: var(--dark);">Key Features</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <h3 class="feature-title">Context-Aware AI</h3>
+                    <p>Our AI understands conversation history and relationships between emails, providing accurate analysis and suggestions.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <h3 class="feature-title">Priority Detection</h3>
+                    <p>Automatically identifies urgent emails using advanced NLP and sender reputation analysis.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                    <h3 class="feature-title">Calendar Integration</h3>
+                    <p>Seamlessly syncs with your calendar to identify meeting requests and schedule conflicts.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-tasks"></i>
+                    </div>
+                    <h3 class="feature-title">Action Item Extraction</h3>
+                    <p>Automatically detects tasks, deadlines, and requests within emails for easy tracking and follow-up.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <h3 class="feature-title">Advanced Filtering</h3>
+                    <p>Identifies spam, promotions, and low-value emails with 99.8% accuracy.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-graduation-cap"></i>
+                    </div>
+                    <h3 class="feature-title">Adaptive Learning</h3>
+                    <p>Continuously learns from your actions to improve categorization and suggestions over time.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Page -->
+        <div class="page-container" id="dashboard-page">
+            <div class="dashboard-header">
+                <div>
+                    <h2>Email Dashboard</h2>
+                    <p style="color: var(--gray-600); margin-top: 5px;">Manage your inbox efficiently with AI assistance</p>
+                </div>
+                <div style="display: flex; gap: 15px; align-items: center;">
+                    <input type="text" class="email-search" placeholder="Search emails..." id="emailSearch">
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-primary" onclick="refreshEmails()">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                        <button class="btn btn-primary" onclick="composeEmail()">
+                            <i class="fas fa-plus"></i> Compose
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick Stats -->
+            <div class="stats-cards">
+                <div class="stat-card">
+                    <div class="stat-value" id="total-emails">24</div>
+                    <div class="stat-label">Total Emails Today</div>
+                    <span class="stat-change change-positive">+4 new</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="unread-emails">7</div>
+                    <div class="stat-label">Unread Emails</div>
+                    <span class="stat-change change-negative">-2 from yesterday</span>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(239, 68, 68, 0.05) 100%);">
+                    <div class="stat-value" style="color: var(--danger);" id="urgent-count">3</div>
+                    <div class="stat-label" style="color: var(--danger);">Urgent Emails</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(245, 158, 11, 0.05) 100%);">
+                    <div class="stat-value" style="color: var(--warning);" id="followup-count">5</div>
+                    <div class="stat-label" style="color: var(--warning);">Needs Follow-up</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="ai-processed">18</div>
+                    <div class="stat-label">AI Processed</div>
+                    <span class="stat-change change-positive">Processing...</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="time-saved">3.5h</div>
+                    <div class="stat-label">Time Saved Today</div>
+                    <span class="stat-change change-positive">+45 min</span>
+                </div>
+            </div>
+            
+            <!-- Email Filters -->
+            <div style="background: rgba(255, 255, 255, 0.9); border-radius: 16px; padding: 20px; margin-bottom: 25px; border: 1px solid rgba(255, 255, 255, 0.5); backdrop-filter: blur(10px);">
+                <div class="email-filters">
+                    <button class="filter-btn active" onclick="filterEmails('all')">
+                        <i class="fas fa-inbox"></i> All
+                    </button>
+                    <button class="filter-btn" onclick="filterEmails('urgent')">
+                        <i class="fas fa-exclamation-circle"></i> Urgent
+                    </button>
+                    <button class="filter-btn" onclick="filterEmails('unread')">
+                        <i class="fas fa-envelope"></i> Unread
+                    </button>
+                    <button class="filter-btn" onclick="filterEmails('flagged')">
+                        <i class="fas fa-flag"></i> Flagged
+                    </button>
+                    <button class="filter-btn" onclick="filterEmails('work')">
+                        <i class="fas fa-briefcase"></i> Work
+                    </button>
+                    <button class="filter-btn" onclick="filterEmails('personal')">
+                        <i class="fas fa-user"></i> Personal
+                    </button>
+                    <button class="filter-btn" onclick="filterEmails('meetings')">
+                        <i class="fas fa-calendar"></i> Meetings
+                    </button>
+                </div>
+            </div>
+            
+            <div class="dashboard-grid">
+                <div class="email-list-container">
+                    <div class="email-list-header">
+                        <div>
+                            <h3 id="email-list-title">All Emails</h3>
+                            <p style="color: var(--gray-600); margin-top: 5px; font-size: 14px;">Showing <span id="email-count">24</span> emails</p>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn btn-primary" onclick="processAllEmails()">
+                                <i class="fas fa-bolt"></i> AI Process All
+                            </button>
+                            <button class="btn btn-primary" onclick="openAIWriter()">
+                                <i class="fas fa-pen-fancy"></i> AI Writer
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="email-list" id="email-list">
+                        <!-- Email items will be loaded here -->
+                    </div>
+                </div>
+                
+                <div class="ai-panel">
+                    <div class="ai-header">
+                        <div class="ai-icon">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div>
+                            <h3>AI Assistant</h3>
+                            <p style="color: var(--gray-600);">Ready to help</p>
+                        </div>
+                    </div>
+                    
+                    <div id="ai-suggestions">
+                        <div style="text-align: center; padding: 40px 20px;">
+                            <div style="font-size: 48px; color: var(--gray-300); margin-bottom: 20px;">
+                                <i class="fas fa-robot"></i>
+                            </div>
+                            <h4 style="color: var(--gray-600); margin-bottom: 10px;">Select an Email</h4>
+                            <p style="color: var(--gray-600); font-size: 14px;">Click on any email to see AI analysis and suggested replies</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Actions -->
+                    <div class="quick-actions">
+                        <div class="action-btn" onclick="openAIWriter()">
+                            <div class="action-icon">
+                                <i class="fas fa-pen-fancy"></i>
+                            </div>
+                            <span style="font-size: 13px; font-weight: 600;">AI Writer</span>
+                        </div>
+                        <div class="action-btn" onclick="processAllEmails()">
+                            <div class="action-icon">
+                                <i class="fas fa-bolt"></i>
+                            </div>
+                            <span style="font-size: 13px; font-weight: 600;">Quick Process</span>
+                        </div>
+                        <div class="action-btn" onclick="archiveAllRead()">
+                            <div class="action-icon">
+                                <i class="fas fa-archive"></i>
+                            </div>
+                            <span style="font-size: 13px; font-weight: 600;">Archive Read</span>
+                        </div>
+                        <div class="action-btn" onclick="scheduleFollowups()">
+                            <div class="action-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <span style="font-size: 13px; font-weight: 600;">Schedule</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Page -->
+        <div class="page-container" id="analytics-page">
+            <div class="dashboard-header">
+                <div>
+                    <h2>Email Analytics</h2>
+                    <p style="color: var(--gray-600); margin-top: 5px;">Track your email productivity and AI performance</p>
+                </div>
+                <div style="display: flex; gap: 15px; align-items: center;">
+                    <select id="time-range" style="padding: 12px 20px; border-radius: 12px; border: 2px solid var(--gray-200); background: white; font-size: 15px; color: var(--dark);">
+                        <option>Last 7 days</option>
+                        <option>Last 30 days</option>
+                        <option>Last 90 days</option>
+                        <option>Last year</option>
+                    </select>
+                    <button class="btn btn-primary" onclick="exportAnalytics()">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Analytics Overview -->
+            <div class="stats-cards" style="margin-bottom: 40px;">
+                <div class="stat-card">
+                    <div class="stat-value">94.2%</div>
+                    <div class="stat-label">Categorization Accuracy</div>
+                    <span class="stat-change change-positive">+2.1%</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">12.5h</div>
+                    <div class="stat-label">Total Time Saved</div>
+                    <span class="stat-change change-positive">+3.2h</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">247</div>
+                    <div class="stat-label">Emails Processed</div>
+                    <span class="stat-change change-positive">+42</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">89%</div>
+                    <div class="stat-label">User Satisfaction</div>
+                    <span class="stat-change change-positive">+5%</span>
+                </div>
+            </div>
+            
+            <!-- Charts -->
+            <div class="analytics-container">
+                <div class="chart-card">
+                    <h3><i class="fas fa-chart-pie"></i> Email Volume by Category</h3>
+                    <div style="position: relative; height: 300px;">
+                        <canvas id="categoryChart" class="chart-canvas"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-card">
+                    <h3><i class="fas fa-chart-line"></i> Response Time Trends</h3>
+                    <div style="position: relative; height: 300px;">
+                        <canvas id="responseTimeChart" class="chart-canvas"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-card">
+                    <h3><i class="fas fa-tachometer-alt"></i> AI Processing Efficiency</h3>
+                    <div style="position: relative; height: 300px;">
+                        <canvas id="efficiencyChart" class="chart-canvas"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-card">
+                    <h3><i class="fas fa-smile"></i> Email Sentiment Analysis</h3>
+                    <div style="position: relative; height: 300px;">
+                        <canvas id="sentimentChart" class="chart-canvas"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Additional Stats -->
+            <div class="chart-card" style="margin-top: 30px;">
+                <h3><i class="fas fa-clock"></i> Productivity Insights</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 25px; margin-top: 20px;">
+                    <div>
+                        <div style="font-size: 14px; color: var(--gray-600); margin-bottom: 5px;">Busiest Day</div>
+                        <div style="font-size: 24px; font-weight: 700; color: var(--dark);">Monday</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 14px; color: var(--gray-600); margin-bottom: 5px;">Peak Email Time</div>
+                        <div style="font-size: 24px; font-weight: 700; color: var(--dark);">10:00 AM</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 14px; color: var(--gray-600); margin-bottom: 5px;">Avg Response Rate</div>
+                        <div style="font-size: 24px; font-weight: 700; color: var(--dark);">86%</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 14px; color: var(--gray-600); margin-bottom: 5px;">AI Success Rate</div>
+                        <div style="font-size: 24px; font-weight: 700; color: var(--dark);">92.4%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Page -->
+        <div class="page-container" id="settings-page">
+            <div class="settings-container">
+                <div class="dashboard-header">
+                    <div>
+                        <h2>AI Assistant Settings</h2>
+                        <p style="color: var(--gray-600); margin-top: 5px;">Customize your AI email assistant</p>
+                    </div>
+                    <div style="display: flex; gap: 15px;">
+                        <button class="btn btn-primary" onclick="saveSettings()">
+                            <i class="fas fa-save"></i> Save Settings
+                        </button>
+                        <button class="btn btn-primary" onclick="resetSettings()">
+                            <i class="fas fa-undo"></i> Reset Defaults
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3><i class="fas fa-cogs"></i> AI Processing</h3>
+                    <div class="settings-grid">
+                        <div class="setting-item">
+                            <div class="setting-header">
+                                <div>
+                                    <div class="setting-title">Automatic Email Summarization</div>
+                                    <div class="setting-description">AI will automatically summarize long email threads</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" checked id="auto-summarize">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="setting-item">
+                            <div class="setting-header">
+                                <div>
+                                    <div class="setting-title">Smart Categorization</div>
+                                    <div class="setting-description">Automatically organize emails into categories</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" checked id="auto-categorize">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="setting-item">
+                            <div class="setting-header">
+                                <div>
+                                    <div class="setting-title">Reply Suggestions</div>
+                                    <div class="setting-description">Show AI-generated reply suggestions</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" checked id="reply-suggestions">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="setting-item">
+                            <div class="setting-header">
+                                <div>
+                                    <div class="setting-title">Sentiment Analysis</div>
+                                    <div class="setting-description">Analyze emotional tone of incoming emails</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" checked id="sentiment-analysis">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3><i class="fas fa-bell"></i> Notifications</h3>
+                    <div class="settings-grid">
+                        <div class="setting-item">
+                            <div class="setting-header">
+                                <div>
+                                    <div class="setting-title">Urgent Email Alerts</div>
+                                    <div class="setting-description">Get notified for high-priority emails</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" checked id="urgent-alerts">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="setting-item">
+                            <div class="setting-header">
+                                <div>
+                                    <div class="setting-title">AI Processing Complete</div>
+                                    <div class="setting-description">Notify when AI finishes processing emails</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" checked id="ai-complete-alerts">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="setting-item">
+                            <div class="setting-header">
+                                <div>
+                                    <div class="setting-title">Weekly Analytics Report</div>
+                                    <div class="setting-description">Receive weekly productivity reports</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="weekly-report">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3><i class="fas fa-plug"></i> Integration</h3>
+                    <div class="settings-grid">
+                        <div class="setting-item">
+                            <div class="setting-header">
+                                <div>
+                                    <div class="setting-title">Calendar Integration</div>
+                                    <div class="setting-description">Sync with Google Calendar</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" checked id="calendar-integration">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="setting-item">
+                            <div class="setting-header">
+                                <div>
+                                    <div class="setting-title">Voice Command Support</div>
+                                    <div class="setting-description">Enable voice commands</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="voice-commands">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="setting-item">
+                            <div class="setting-header">
+                                <div>
+                                    <div class="setting-title">Mobile App Notifications</div>
+                                    <div class="setting-description">Send notifications to mobile app</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" checked id="mobile-notifications">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="setting-item">
+                            <div class="setting-header">
+                                <div>
+                                    <div class="setting-title">CRM Integration</div>
+                                    <div class="setting-description">Connect with Salesforce/CRM</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="crm-integration">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3><i class="fas fa-user-cog"></i> Personalization</h3>
+                    <div style="max-width: 600px;">
+                        <div style="margin-bottom: 25px;">
+                            <label style="display: block; margin-bottom: 10px; font-weight: 600; color: var(--dark);">Reply Tone Style</label>
+                            <select id="reply-tone" style="width: 100%; padding: 12px; border: 2px solid var(--gray-200); border-radius: 12px; font-size: 15px; color: var(--dark);">
+                                <option value="professional">Professional</option>
+                                <option value="friendly">Friendly</option>
+                                <option value="formal">Formal</option>
+                                <option value="casual">Casual</option>
+                            </select>
+                        </div>
+                        
+                        <div style="margin-bottom: 25px;">
+                            <label style="display: block; margin-bottom: 10px; font-weight: 600; color: var(--dark);">AI Learning Sensitivity</label>
+                            <input type="range" id="ai-sensitivity" min="1" max="10" value="7" style="width: 100%;">
+                            <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--gray-600); margin-top: 5px;">
+                                <span>Conservative</span>
+                                <span>Balanced</span>
+                                <span>Aggressive</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Container -->
+    <div id="notification-container"></div>
+
+    <!-- Demo Modal -->
+    <div class="modal" id="demo-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>AI Assistant Demo</h2>
+                <button class="modal-close" onclick="closeModal('demo-modal')">&times;</button>
+            </div>
+            <div style="text-align: center; padding: 20px;">
+                <div style="font-size: 80px; color: var(--primary); margin-bottom: 30px;">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <h3 style="margin-bottom: 20px; font-size: 28px;">Experience AI Email Management</h3>
+                <p style="margin-bottom: 30px; color: var(--gray-600); line-height: 1.6;">Watch how our AI assistant transforms your email workflow with intelligent processing and smart suggestions.</p>
+                
+                <div style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(16, 185, 129, 0.05) 100%); padding: 25px; border-radius: 16px; margin-bottom: 30px; text-align: left;">
+                    <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
+                        <div style="background: var(--primary); color: white; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <span style="font-weight: 500;">AI scans and analyzes incoming emails</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
+                        <div style="background: var(--primary); color: white; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <span style="font-weight: 500;">Intelligent categorization by priority and type</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
+                        <div style="background: var(--primary); color: white; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <span style="font-weight: 500;">Generates smart summaries and action items</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <div style="background: var(--primary); color: white; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <span style="font-weight: 500;">Suggests context-aware replies</span>
+                    </div>
+                </div>
+                
+                <button class="btn btn-primary" onclick="startDemo()" style="padding: 15px 40px;">
+                    <i class="fas fa-play"></i> Start Interactive Demo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Writer Modal -->
+    <div class="modal" id="ai-writer-modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <h2><i class="fas fa-pen-fancy"></i> AI Email Writer</h2>
+                <button class="modal-close" onclick="closeModal('ai-writer-modal')">&times;</button>
+            </div>
+            
+            <div style="margin-bottom: 30px;">
+                <label style="display: block; margin-bottom: 15px; font-weight: 600; color: var(--dark);">Select Tone:</label>
+                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                    <button class="tone-btn active" data-tone="professional" onclick="selectTone('professional')">
+                        <i class="fas fa-briefcase"></i> Professional
+                    </button>
+                    <button class="tone-btn" data-tone="friendly" onclick="selectTone('friendly')">
+                        <i class="fas fa-smile"></i> Friendly
+                    </button>
+                    <button class="tone-btn" data-tone="formal" onclick="selectTone('formal')">
+                        <i class="fas fa-user-tie"></i> Formal
+                    </button>
+                    <button class="tone-btn" data-tone="casual" onclick="selectTone('casual')">
+                        <i class="fas fa-coffee"></i> Casual
+                    </button>
+                </div>
+            </div>
+            
+            <div style="margin-bottom: 30px;">
+                <label style="display: block; margin-bottom: 15px; font-weight: 600; color: var(--dark);">Email Purpose:</label>
+                <select id="ai-context" style="width: 100%; padding: 14px; border: 2px solid var(--gray-200); border-radius: 12px; font-size: 16px; color: var(--dark);">
+                    <option value="reply">Reply to Email</option>
+                    <option value="followup">Follow-up</option>
+                    <option value="request">Request Information</option>
+                    <option value="confirmation">Confirmation</option>
+                    <option value="meeting">Meeting Schedule</option>
+                    <option value="thankyou">Thank You</option>
+                </select>
+            </div>
+            
+            <div style="margin-bottom: 30px;">
+                <label style="display: block; margin-bottom: 15px; font-weight: 600; color: var(--dark);">Additional Instructions:</label>
+                <textarea id="ai-instructions" rows="3" placeholder="Add specific instructions for the AI (e.g., Mention the deadline, Ask for clarification, Include project details...)" style="width: 100%; padding: 14px; border: 2px solid var(--gray-200); border-radius: 12px; font-size: 15px; color: var(--dark); resize: vertical;"></textarea>
+            </div>
+            
+            <div style="margin-bottom: 30px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <label style="font-weight: 600; color: var(--dark);">Generated Email:</label>
+                    <button class="btn btn-primary" onclick="generateAIEmail()" style="padding: 10px 25px;">
+                        <i class="fas fa-magic"></i> Generate Email
+                    </button>
+                </div>
+                <textarea id="ai-generated-email" rows="10" placeholder="Click 'Generate Email' to create an AI-powered draft..." style="width: 100%; padding: 20px; border: 2px solid var(--gray-200); border-radius: 12px; font-size: 15px; color: var(--dark); resize: vertical; font-family: inherit; line-height: 1.6;"></textarea>
+            </div>
+            
+            <div style="display: flex; gap: 15px; justify-content: flex-end;">
+                <button class="btn btn-primary" onclick="useAIEmail()" style="padding: 12px 30px;">
+                    <i class="fas fa-check"></i> Use This Email
+                </button>
+                <button class="btn btn-primary" onclick="regenerateAIEmail()" style="padding: 12px 30px;">
+                    <i class="fas fa-sync-alt"></i> Regenerate
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Email Detail Modal -->
+    <div class="modal" id="email-detail-modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <h2 id="email-detail-subject"></h2>
+                <button class="modal-close" onclick="closeModal('email-detail-modal')">&times;</button>
+            </div>
+            <div style="padding: 20px 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <div id="email-detail-avatar" style="width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 24px;"></div>
+                        <div>
+                            <div id="email-detail-sender" style="font-weight: 700; font-size: 18px; color: var(--dark);"></div>
+                            <div id="email-detail-email" style="color: var(--gray-600); font-size: 14px;"></div>
+                        </div>
+                    </div>
+                    <div id="email-detail-time" style="color: var(--gray-600); font-size: 14px;"></div>
+                </div>
+                
+                <div style="background: var(--gray-50); padding: 25px; border-radius: 12px; margin-bottom: 30px;">
+                    <div id="email-detail-body" style="line-height: 1.7; color: var(--dark);"></div>
+                </div>
+                
+                <!-- AI Analysis Section -->
+                <div style="margin-bottom: 30px;">
+                    <h3 style="margin-bottom: 20px; color: var(--dark); display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-robot" style="color: var(--primary);"></i> AI Analysis
+                    </h3>
+                    <div id="email-detail-analysis" style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(16, 185, 129, 0.05) 100%); padding: 25px; border-radius: 12px; border-left: 4px solid var(--primary);">
+                        <!-- AI analysis will be loaded here -->
+                    </div>
+                </div>
+                
+                <!-- Action Buttons -->
+                <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                    <button class="btn btn-primary" onclick="replyToSelectedEmail()">
+                        <i class="fas fa-reply"></i> Reply
+                    </button>
+                    <button class="btn btn-primary" onclick="forwardSelectedEmail()">
+                        <i class="fas fa-share"></i> Forward
+                    </button>
+                    <button class="btn btn-primary" onclick="archiveSelectedEmail()">
+                        <i class="fas fa-archive"></i> Archive
+                    </button>
+                    <button class="btn btn-primary" onclick="flagSelectedEmail()">
+                        <i class="fas fa-flag"></i> Flag
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Enhanced state management
+        let currentPage = 'home';
+        let currentSlide = 0;
+        let selectedEmail = null;
+        let emails = [];
+        let currentFilter = 'all';
+        let selectedTone = 'professional';
+        let isDarkMode = false;
+        
+        // Enhanced statistics
+        let stats = {
+            total: 24,
+            unread: 7,
+            urgent: 3,
+            followup: 5,
+            processed: 18,
+            timeSaved: 3.5,
+            totalTimeSaved: 24.5,
+            totalProcessed: 347,
+            aiAccuracy: 96,
+            avgResponseTime: 2.4
+        };
+        
+        // Enhanced sample emails with more details
+        const sampleEmails = [
+            {
+                id: 1,
+                sender: 'Sarah Johnson',
+                email: 'sarah.j@company.com',
+                subject: 'Q4 Project Deadline - URGENT',
+                body: `Hi team,
+
+I hope this email finds you well. We need to finalize the Q4 deliverables by Friday. Please review the attached documents and provide your feedback by tomorrow EOD.
+
+Key items to review:
+1. Project timeline adjustments
+2. Budget allocations
+3. Resource planning
+
+Let me know if you have any questions.
+
+Best regards,
+Sarah`,
+                preview: 'Hi team, we need to finalize the Q4 deliverables by Friday. Please review the attached documents...',
+                time: '10 mins ago',
+                category: 'urgent',
+                unread: true,
+                flagged: true,
+                priority: 'high',
+                aiSummary: 'Project deadline on Friday. Action required: Review documents and provide feedback by tomorrow EOD.',
+                actionItems: [
+                    { task: 'Review Q4 deliverables', deadline: 'Friday', status: 'pending' },
+                    { task: 'Provide feedback on documents', deadline: 'Tomorrow EOD', status: 'pending' }
+                ],
+                sentiment: 'neutral',
+                isSpam: false,
+                suggestedReplies: [
+                    'I\'ll review the documents and get back to you by tomorrow EOD.',
+                    'Thanks for the reminder. I\'m on it!',
+                    'Can we schedule a quick call to discuss the timeline?'
+                ]
+            },
+            {
+                id: 2,
+                sender: 'Marketing Team',
+                email: 'marketing@company.com',
+                subject: 'Weekly Newsletter - New Features Launch',
+                body: `Hello everyone,
+
+We're excited to announce the launch of our new features! Check out our latest product updates and upcoming events this week.
+
+What's new:
+- Enhanced analytics dashboard
+- Improved collaboration tools
+- Mobile app updates
+
+Join our webinar on Friday to learn more!
+
+Best,
+Marketing Team`,
+                preview: 'Check out our latest product updates and upcoming events this week...',
+                time: '2 hours ago',
+                category: 'work',
+                unread: true,
+                flagged: false,
+                priority: 'low',
+                aiSummary: 'Newsletter with product updates and events. No action required.',
+                actionItems: [],
+                sentiment: 'positive',
+                isSpam: false,
+                suggestedReplies: [
+                    'Thanks for the update! Looking forward to trying the new features.',
+                    'Great news! I\'ll check out the webinar.',
+                    'Thanks for sharing!'
+                ]
+            },
+            {
+                id: 3,
+                sender: 'John Smith',
+                email: 'john.smith@client.com',
+                subject: 'Meeting Reschedule Request',
+                body: `Hi there,
+
+I hope you're doing well. I need to reschedule our meeting from Tuesday to Wednesday. Would 2 PM work for you?
+
+The main topics we need to cover:
+1. Project status update
+2. Timeline adjustments
+3. Budget review
+
+Let me know what works for you.
+
+Thanks,
+John`,
+                preview: 'Hi, I need to reschedule our meeting from Tuesday to Wednesday. Would 2 PM work for you?',
+                time: '3 hours ago',
+                category: 'meetings',
+                unread: false,
+                flagged: true,
+                priority: 'medium',
+                aiSummary: 'Client wants to reschedule meeting to Wednesday 2 PM. Requires confirmation.',
+                actionItems: [
+                    { task: 'Confirm meeting reschedule', deadline: 'Today', status: 'pending' }
+                ],
+                sentiment: 'neutral',
+                isSpam: false,
+                suggestedReplies: [
+                    'Wednesday at 2 PM works perfectly for me!',
+                    'Let me check my calendar and get back to you within an hour.',
+                    'Can we do Thursday at 11 AM instead?'
+                ]
+            },
+            {
+                id: 4,
+                sender: 'HR Department',
+                email: 'hr@company.com',
+                subject: 'Annual Leave Approval',
+                body: `Dear Employee,
+
+Your leave request for December 15-22 has been approved. Please check the attached document for details.
+
+Important notes:
+- Ensure handover is completed
+- Update your out-of-office message
+- Submit expense reports before leaving
+
+If you have any questions, contact HR.
+
+Regards,
+HR Department`,
+                preview: 'Your leave request for next month has been approved. Please check the details...',
+                time: '5 hours ago',
+                category: 'personal',
+                unread: false,
+                flagged: false,
+                priority: 'low',
+                aiSummary: 'Leave request approved. No action needed.',
+                actionItems: [],
+                sentiment: 'positive',
+                isSpam: false,
+                suggestedReplies: [
+                    'Thank you for the approval!',
+                    'Acknowledged.'
+                ]
+            }
+        ];
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeNavigation();
+            initializeSlideshow();
+            loadEmails();
+            startBackgroundSimulation();
+            updateOverviewStats();
+            setupEventListeners();
+            
+            // Check for dark mode preference
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                isDarkMode = true;
+                updateDarkMode();
+            }
+        });
+
+        // Enhanced navigation
+        function initializeNavigation() {
+            const navLinks = document.querySelectorAll('.nav-link:not([onclick])');
+            navLinks.forEach(link => {
+                link.addEventListener('click', function() {
+                    const page = this.getAttribute('data-page');
+                    navigateTo(page);
+                });
+            });
+        }
+
+        function navigateTo(page) {
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('data-page') === page) {
+                    link.classList.add('active');
+                }
+            });
+            
+            document.querySelectorAll('.page-container').forEach(container => {
+                container.classList.remove('active');
+            });
+            document.getElementById(page + '-page').classList.add('active');
+            
+            currentPage = page;
+            
+            if (page === 'dashboard') {
+                loadEmails();
+                updateStats();
+            } else if (page === 'analytics') {
+                setTimeout(initializeCharts, 100);
+            } else if (page === 'home') {
+                updateOverviewStats();
+            }
+            
+            showNotification(`Navigated to ${page.charAt(0).toUpperCase() + page.slice(1)}`, 'info');
+        }
+
+        // Enhanced slideshow
+        function initializeSlideshow() {
+            setInterval(() => {
+                nextSlide();
+            }, 5000);
+        }
+
+        function nextSlide() {
+            const slides = document.getElementById('slides');
+            const totalSlides = document.querySelectorAll('.slide').length;
+            currentSlide = (currentSlide + 1) % totalSlides;
+            slides.style.transform = `translateX(-${currentSlide * 100}%)`;
+            
+            // Update progress bar
+            const progressFill = document.querySelector('.progress-fill');
+            if (progressFill) {
+                progressFill.style.width = `${(currentSlide + 1) * 25}%`;
+            }
+        }
+
+        function prevSlide() {
+            const slides = document.getElementById('slides');
+            const totalSlides = document.querySelectorAll('.slide').length;
+            currentSlide = (currentSlide - 1 + totalSlides) % totalSlides;
+            slides.style.transform = `translateX(-${currentSlide * 100}%)`;
+            
+            // Update progress bar
+            const progressFill = document.querySelector('.progress-fill');
+            if (progressFill) {
+                progressFill.style.width = `${(currentSlide + 1) * 25}%`;
+            }
+        }
+
+        // Enhanced email management
+        function loadEmails() {
+            emails = [...sampleEmails];
+            updateStats();
+            renderEmails();
+        }
+
+        function renderEmails() {
+            const emailList = document.getElementById('email-list');
+            emailList.innerHTML = '';
+            
+            // Filter emails
+            let filteredEmails = filterEmailList(emails, currentFilter);
+            
+            if (filteredEmails.length === 0) {
+                emailList.innerHTML = `
+                    <div style="text-align: center; padding: 60px 20px; color: var(--gray-600);">
+                        <div style="font-size: 48px; margin-bottom: 20px; color: var(--gray-300);">
+                            <i class="fas fa-inbox"></i>
+                        </div>
+                        <h4 style="margin-bottom: 10px;">No emails found</h4>
+                        <p style="font-size: 14px;">Try changing your filter or search criteria</p>
+                    </div>
+                `;
+                document.getElementById('email-count').textContent = '0';
+                return;
+            }
+            
+            filteredEmails.forEach(email => {
+                const emailItem = createEmailItem(email);
+                emailList.appendChild(emailItem);
+            });
+            
+            document.getElementById('email-count').textContent = filteredEmails.length;
+        }
+
+        function filterEmailList(emails, filter) {
+            switch(filter) {
+                case 'all':
+                    return emails;
+                case 'urgent':
+                    return emails.filter(e => e.priority === 'high');
+                case 'unread':
+                    return emails.filter(e => e.unread);
+                case 'flagged':
+                    return emails.filter(e => e.flagged);
+                case 'work':
+                    return emails.filter(e => e.category === 'work');
+                case 'personal':
+                    return emails.filter(e => e.category === 'personal');
+                case 'meetings':
+                    return emails.filter(e => e.category === 'meetings');
+                default:
+                    return emails;
+            }
+        }
+
+        function filterEmails(filter) {
+            currentFilter = filter;
+            
+            // Update filter buttons
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Update list title
+            const titles = {
+                all: 'All Emails',
+                urgent: 'Urgent Emails',
+                unread: 'Unread Emails',
+                flagged: 'Flagged Emails',
+                work: 'Work Emails',
+                personal: 'Personal Emails',
+                meetings: 'Meeting Emails'
+            };
+            document.getElementById('email-list-title').textContent = titles[filter] || 'Emails';
+            
+            renderEmails();
+        }
+
+        function createEmailItem(email) {
+            const div = document.createElement('div');
+            div.className = 'email-item' + (email.unread ? ' unread' : '') + (email === selectedEmail ? ' selected' : '');
+            div.onclick = () => selectEmail(email);
+            
+            const avatarLetter = email.sender.charAt(0);
+            const tags = [];
+            
+            if (email.category === 'urgent') tags.push('<span class="email-tag tag-urgent">URGENT</span>');
+            if (email.category === 'work') tags.push('<span class="email-tag tag-work">WORK</span>');
+            if (email.category === 'personal') tags.push('<span class="email-tag tag-personal">PERSONAL</span>');
+            if (email.flagged) tags.push('<span class="email-tag" style="background: rgba(245,158,11,0.1); color: #f59e0b;">FLAGGED</span>');
+            
+            div.innerHTML = `
+                <div class="email-header">
+                    <div class="email-sender-info">
+                        <div class="sender-avatar">${avatarLetter}</div>
+                        <div>
+                            <div class="email-sender">${email.sender}</div>
+                            <div style="color: var(--gray-600); font-size: 14px;">${email.email}</div>
+                        </div>
+                    </div>
+                    <div style="color: var(--gray-600); font-size: 14px;">${email.time}</div>
+                </div>
+                <div class="email-subject">${email.subject}</div>
+                <div class="email-preview">${email.preview}</div>
+                <div class="email-tags">
+                    ${tags.join('')}
+                </div>
+            `;
+            
+            return div;
+        }
+
+        function selectEmail(email) {
+            // Deselect previous email
+            document.querySelectorAll('.email-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            
+            // Select new email
+            selectedEmail = email;
+            const emailElement = event.currentTarget;
+            emailElement.classList.add('selected');
+            
+            // Mark as read
+            if (email.unread) {
+                email.unread = false;
+                stats.unread--;
+                updateStats();
+                emailElement.classList.remove('unread');
+            }
+            
+            // Show AI suggestions
+            showAIAnalysis(email);
+            
+            // Scroll email into view
+            emailElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function showAIAnalysis(email) {
+            const aiPanel = document.getElementById('ai-suggestions');
+            
+            const sentimentIcons = {
+                positive: '😊',
+                neutral: '😐',
+                negative: '😟'
+            };
+            
+            let actionItemsHTML = '';
+            if (email.actionItems && email.actionItems.length > 0) {
+                actionItemsHTML = `
+                    <div style="background: rgba(245, 158, 11, 0.1); padding: 20px; border-radius: 12px; margin-bottom: 20px; border-left: 4px solid #f59e0b;">
+                        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 15px;">
+                            <i class="fas fa-tasks" style="color: #f59e0b; font-size: 20px;"></i>
+                            <strong style="color: #92400e; font-size: 16px;">Action Items Detected</strong>
+                        </div>
+                        ${email.actionItems.map(item => `
+                            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 12px; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                                <input type="checkbox" onchange="toggleActionItem(${email.id}, '${item.task.replace(/'/g, "\\'")}')" 
+                                       style="width: 20px; height: 20px; cursor: pointer;" ${item.status === 'completed' ? 'checked' : ''}>
+                                <div style="flex: 1;">
+                                    <div style="font-weight: 600; color: var(--dark);">${item.task}</div>
+                                    <div style="font-size: 13px; color: var(--gray-600); margin-top: 2px;">
+                                        <i class="fas fa-clock"></i> Due: ${item.deadline}
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+            
+            let suggestedRepliesHTML = '';
+            if (email.suggestedReplies && email.suggestedReplies.length > 0) {
+                suggestedRepliesHTML = `
+                    <div style="margin-bottom: 20px;">
+                        <strong style="display: block; margin-bottom: 15px; color: var(--dark); font-size: 16px; display: flex; align-items: center; gap: 10px;">
+                            <i class="fas fa-reply" style="color: var(--primary);"></i> Suggested Replies:
+                        </strong>
+                        ${email.suggestedReplies.map((reply, index) => `
+                            <div class="ai-suggestion">
+                                <div class="suggestion-header">
+                                    <div class="suggestion-icon">
+                                        <i class="fas fa-comment-alt"></i>
+                                    </div>
+                                    <div style="font-weight: 600; color: var(--dark);">Option ${index + 1}</div>
+                                </div>
+                                <div style="color: var(--gray-600); margin-bottom: 15px; line-height: 1.5;">${reply}</div>
+                                <button class="btn btn-primary" onclick="useReply('${reply.replace(/'/g, "\\'")}')" 
+                                        style="width: 100%;">
+                                    <i class="fas fa-paper-plane"></i> Use This Reply
+                                </button>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+            
+            aiPanel.innerHTML = `
+                <div style="animation: fadeIn 0.5s ease;">
+                    <div style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(16, 185, 129, 0.1) 100%); 
+                                padding: 25px; border-radius: 14px; margin-bottom: 25px; border: 1px solid rgba(99, 102, 241, 0.2);">
+                        <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 15px;">
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <i class="fas fa-robot" style="color: var(--primary); font-size: 22px;"></i>
+                                <strong style="color: var(--dark); font-size: 16px;">AI Analysis</strong>
+                            </div>
+                            <span style="font-size: 28px;">${sentimentIcons[email.sentiment] || '😐'}</span>
+                        </div>
+                        <p style="color: var(--dark); line-height: 1.6; margin-bottom: 15px;">${email.aiSummary}</p>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <span style="background: white; padding: 8px 16px; border-radius: 20px; font-size: 13px; color: var(--gray-700); 
+                                   border: 1px solid var(--gray-200); display: flex; align-items: center; gap: 6px;">
+                                <i class="fas fa-tag"></i> ${email.category}
+                            </span>
+                            <span style="background: white; padding: 8px 16px; border-radius: 20px; font-size: 13px; color: var(--gray-700);
+                                   border: 1px solid var(--gray-200); display: flex; align-items: center; gap: 6px;">
+                                <i class="fas fa-flag"></i> ${email.priority} priority
+                            </span>
+                            <span style="background: white; padding: 8px 16px; border-radius: 20px; font-size: 13px; color: var(--gray-700);
+                                   border: 1px solid var(--gray-200); display: flex; align-items: center; gap: 6px;">
+                                <i class="fas fa-smile"></i> ${email.sentiment}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    ${actionItemsHTML}
+                    ${suggestedRepliesHTML}
+                    
+                    <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 25px;">
+                        <button class="btn btn-primary" onclick="showEmailDetail()" style="flex: 1;">
+                            <i class="fas fa-eye"></i> View Details
+                        </button>
+                        <button class="btn btn-primary" onclick="replyToSelectedEmail()" style="flex: 1;">
+                            <i class="fas fa-reply"></i> Reply
+                        </button>
+                        <button class="btn btn-primary" onclick="flagEmail()" style="flex: 1;">
+                            <i class="fas fa-flag"></i> ${email.flagged ? 'Unflag' : 'Flag'}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showEmailDetail() {
+            if (!selectedEmail) {
+                showNotification('Please select an email first', 'warning');
+                return;
+            }
+            
+            document.getElementById('email-detail-subject').textContent = selectedEmail.subject;
+            document.getElementById('email-detail-sender').textContent = selectedEmail.sender;
+            document.getElementById('email-detail-email').textContent = selectedEmail.email;
+            document.getElementById('email-detail-time').textContent = selectedEmail.time;
+            document.getElementById('email-detail-avatar').textContent = selectedEmail.sender.charAt(0);
+            document.getElementById('email-detail-body').innerHTML = selectedEmail.body.replace(/\n/g, '<br>');
+            
+            // AI analysis in detail view
+            const analysisDiv = document.getElementById('email-detail-analysis');
+            analysisDiv.innerHTML = `
+                <div style="margin-bottom: 15px;">
+                    <strong style="color: var(--dark); display: block; margin-bottom: 8px;">Summary:</strong>
+                    <p style="color: var(--gray-700); line-height: 1.5;">${selectedEmail.aiSummary}</p>
+                </div>
+                ${selectedEmail.actionItems && selectedEmail.actionItems.length > 0 ? `
+                    <div>
+                        <strong style="color: var(--dark); display: block; margin-bottom: 8px;">Action Items:</strong>
+                        ${selectedEmail.actionItems.map(item => `
+                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                                <i class="fas fa-circle" style="color: ${item.status === 'completed' ? '#10b981' : '#f59e0b'}; font-size: 8px;"></i>
+                                <span style="color: var(--dark);">${item.task}</span>
+                                <span style="margin-left: auto; font-size: 13px; color: var(--gray-600);">Due: ${item.deadline}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : ''}
+            `;
+            
+            openModal('email-detail-modal');
+        }
+
+        function useReply(reply) {
+            if (!selectedEmail) return;
+            
+            // Open compose modal with reply
+            document.getElementById('compose-to').value = selectedEmail.email;
+            document.getElementById('compose-subject').value = 'Re: ' + selectedEmail.subject;
+            document.getElementById('compose-message').value = reply;
+            
+            // Close AI writer if open
+            closeModal('ai-writer-modal');
+            
+            // Show compose modal
+            openModal('compose-modal');
+            
+            showNotification('Reply template loaded! You can edit before sending.', 'success');
+        }
+
+        function replyToSelectedEmail() {
+            if (!selectedEmail) {
+                showNotification('Please select an email first', 'warning');
+                return;
+            }
+            
+            document.getElementById('compose-to').value = selectedEmail.email;
+            document.getElementById('compose-subject').value = 'Re: ' + selectedEmail.subject;
+            document.getElementById('compose-message').value = '';
+            openModal('compose-modal');
+        }
+
+        function forwardSelectedEmail() {
+            if (!selectedEmail) {
+                showNotification('Please select an email first', 'warning');
+                return;
+            }
+            
+            document.getElementById('compose-subject').value = 'Fwd: ' + selectedEmail.subject;
+            document.getElementById('compose-message').value = `\n\n---------- Forwarded message ----------\nFrom: ${selectedEmail.sender}\nSubject: ${selectedEmail.subject}\n\n${selectedEmail.body}`;
+            openModal('compose-modal');
+        }
+
+        function archiveSelectedEmail() {
+            if (!selectedEmail) return;
+            
+            const index = emails.findIndex(e => e.id === selectedEmail.id);
+            if (index !== -1) {
+                emails.splice(index, 1);
+                stats.total--;
+                updateStats();
+                renderEmails();
+                closeModal('email-detail-modal');
+                showNotification('Email archived successfully', 'success');
+                selectedEmail = null;
+            }
+        }
+
+        function flagSelectedEmail() {
+            if (!selectedEmail) return;
+            
+            selectedEmail.flagged = !selectedEmail.flagged;
+            showNotification(`Email ${selectedEmail.flagged ? 'flagged' : 'unflagged'}`, 'info');
+            renderEmails();
+            if (selectedEmail) showAIAnalysis(selectedEmail);
+            closeModal('email-detail-modal');
+        }
+
+        function flagEmail() {
+            if (!selectedEmail) return;
+            
+            selectedEmail.flagged = !selectedEmail.flagged;
+            showNotification(`Email ${selectedEmail.flagged ? 'flagged' : 'unflagged'}`, 'info');
+            renderEmails();
+            if (selectedEmail) showAIAnalysis(selectedEmail);
+        }
+
+        function processAllEmails() {
+            showNotification('AI is processing all emails...', 'info');
+            
+            let processed = 0;
+            const totalUnread = emails.filter(e => e.unread).length;
+            
+            const interval = setInterval(() => {
+                processed++;
+                stats.processed++;
+                stats.timeSaved += 0.2;
+                stats.totalTimeSaved += 0.2;
+                updateStats();
+                updateOverviewStats();
+                
+                if (processed >= totalUnread) {
+                    clearInterval(interval);
+                    showNotification(`Successfully processed ${processed} emails!`, 'success');
+                    
+                    // Mark all as processed
+                    emails.forEach(e => e.unread = false);
+                    stats.unread = 0;
+                    updateStats();
+                    renderEmails();
+                }
+            }, 800);
+        }
+
+        function refreshEmails() {
+            showNotification('Refreshing emails...', 'info');
+            
+            // Show loading state
+            const refreshBtn = event.target.closest('.btn');
+            const originalHTML = refreshBtn.innerHTML;
+            refreshBtn.innerHTML = '<span class="loading-spinner"></span> Refreshing';
+            refreshBtn.disabled = true;
+            
+            setTimeout(() => {
+                // Add new email
+                const newEmail = {
+                    id: emails.length + 1,
+                    sender: 'System Notification',
+                    email: 'system@company.com',
+                    subject: 'Weekly System Update',
+                    body: 'This is your weekly system update. All systems are operating normally.',
+                    preview: 'Weekly system status update...',
+                    time: 'Just now',
+                    category: 'work',
+                    unread: true,
+                    flagged: false,
+                    priority: 'low',
+                    aiSummary: 'System notification. No action required.',
+                    sentiment: 'neutral'
+                };
+                
+                emails.unshift(newEmail);
+                stats.total++;
+                stats.unread++;
+                updateStats();
+                renderEmails();
+                
+                // Reset button
+                refreshBtn.innerHTML = originalHTML;
+                refreshBtn.disabled = false;
+                
+                showNotification('1 new email received!', 'success');
+            }, 1500);
+        }
+
+        function updateStats() {
+            document.getElementById('total-emails').textContent = stats.total;
+            document.getElementById('unread-emails').textContent = stats.unread;
+            document.getElementById('urgent-count').textContent = stats.urgent;
+            document.getElementById('followup-count').textContent = stats.followup;
+            document.getElementById('ai-processed').textContent = stats.processed;
+            document.getElementById('time-saved').textContent = stats.timeSaved.toFixed(1) + 'h';
+            document.getElementById('unread-badge').textContent = stats.unread;
+            
+            // Update overview stats
+            document.getElementById('time-saved-overview').textContent = stats.totalTimeSaved.toFixed(1) + 'h';
+            document.getElementById('emails-processed').textContent = stats.totalProcessed;
+            document.getElementById('ai-accuracy').textContent = stats.aiAccuracy + '%';
+            document.getElementById('response-time').textContent = stats.avgResponseTime.toFixed(1) + 'h';
+        }
+
+        function updateOverviewStats() {
+            // Simulate some growth
+            stats.totalTimeSaved += 0.1;
+            stats.totalProcessed += 1;
+            if (Math.random() > 0.5) stats.aiAccuracy += 0.1;
+            if (Math.random() > 0.5) stats.avgResponseTime -= 0.1;
+            
+            // Keep within bounds
+            stats.aiAccuracy = Math.min(99.9, stats.aiAccuracy);
+            stats.avgResponseTime = Math.max(0.5, stats.avgResponseTime);
+            
+            document.getElementById('time-saved-overview').textContent = stats.totalTimeSaved.toFixed(1) + 'h';
+            document.getElementById('emails-processed').textContent = stats.totalProcessed;
+            document.getElementById('ai-accuracy').textContent = stats.aiAccuracy.toFixed(1) + '%';
+            document.getElementById('response-time').textContent = stats.avgResponseTime.toFixed(1) + 'h';
+        }
+
+        function startBackgroundSimulation() {
+            setInterval(() => {
+                if (Math.random() > 0.7) {
+                    stats.timeSaved += 0.1;
+                    stats.totalTimeSaved += 0.1;
+                    updateStats();
+                    updateOverviewStats();
+                }
+            }, 10000);
+        }
+
+        function showDemo() {
+            openModal('demo-modal');
+        }
+
+        function startDemo() {
+            closeModal('demo-modal');
+            navigateTo('dashboard');
+            showNotification('Welcome to the interactive demo!', 'success');
+            
+            // Auto-select first email and show AI analysis
+            setTimeout(() => {
+                if (emails.length > 0) {
+                    selectEmail(emails[0]);
+                    showNotification('AI analysis ready! Check out the suggestions.', 'info');
+                }
+            }, 500);
+        }
+
+        function composeEmail() {
+            document.getElementById('compose-to').value = '';
+            document.getElementById('compose-subject').value = '';
+            document.getElementById('compose-message').value = '';
+            openModal('compose-modal');
+        }
+
+        function sendEmail() {
+            const to = document.getElementById('compose-to').value;
+            const subject = document.getElementById('compose-subject').value;
+            const message = document.getElementById('compose-message').value;
+            
+            if (!to || !subject || !message) {
+                showNotification('Please fill in all fields!', 'error');
+                return;
+            }
+            
+            showNotification('Sending email...', 'info');
+            
+            setTimeout(() => {
+                closeModal('compose-modal');
+                showNotification('Email sent successfully!', 'success');
+                stats.processed++;
+                updateStats();
+                
+                // Learn from user's reply
+                if (selectedEmail) {
+                    learnFromUserAction('reply_sent', selectedEmail);
+                }
+            }, 1500);
+        }
+
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        function saveSettings() {
+            showNotification('Settings saved successfully!', 'success');
+        }
+
+        function resetSettings() {
+            document.querySelectorAll('.settings-section input[type="checkbox"]').forEach(checkbox => {
+                checkbox.checked = checkbox.id !== 'weekly-report' && 
+                                 checkbox.id !== 'voice-commands' && 
+                                 checkbox.id !== 'crm-integration';
+            });
+            showNotification('Settings reset to default!', 'info');
+        }
+
+        function toggleActionItem(emailId, task) {
+            const email = emails.find(e => e.id === emailId);
+            if (email) {
+                const actionItem = email.actionItems.find(item => item.task === task);
+                if (actionItem) {
+                    actionItem.status = actionItem.status === 'pending' ? 'completed' : 'pending';
+                    showNotification(`Task ${actionItem.status === 'completed' ? 'completed' : 'marked as pending'}!`, 'success');
+                    
+                    // Update AI analysis view
+                    if (selectedEmail && selectedEmail.id === emailId) {
+                        showAIAnalysis(email);
+                    }
+                    
+                    // User feedback loop - learn from action
+                    learnFromUserAction('task_completed', email);
+                }
+            }
+        }
+
+        // User Feedback Loop - Enhanced AI Learning System
+        let userFeedbackData = {
+            spamPatterns: [],
+            importantSenders: [],
+            preferredCategories: {},
+            replyPreferences: [],
+            tonePreferences: {},
+            actionPatterns: []
+        };
+
+        function learnFromUserAction(action, email) {
+            // Enhanced learning system
+            const learningData = {
+                action,
+                emailId: email.id,
+                category: email.category,
+                sender: email.sender,
+                timestamp: new Date().toISOString(),
+                context: email.subject
+            };
+            
+            userFeedbackData.actionPatterns.push(learningData);
+            
+            // Show learning indicator
+            showNotification('AI learning from your action...', 'info');
+            
+            // Simulate improved accuracy
+            if (stats.aiAccuracy < 99) {
+                stats.aiAccuracy += 0.1;
+                updateOverviewStats();
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            const container = document.getElementById('notification-container');
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-exclamation-circle',
+                info: 'fa-info-circle',
+                warning: 'fa-exclamation-triangle'
+            };
+            
+            notification.innerHTML = `
+                <div class="notification-icon">
+                    <i class="fas ${icons[type]}"></i>
+                </div>
+                <div style="flex: 1;">
+                    <div style="font-weight: 600; color: var(--dark); margin-bottom: 2px;">${type.charAt(0).toUpperCase() + type.slice(1)}</div>
+                    <div style="font-size: 14px; color: var(--gray-600);">${message}</div>
+                </div>
+                <button onclick="this.parentElement.remove()" style="background: none; border: none; color: var(--gray-600); cursor: pointer; padding: 4px;">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            
+            container.appendChild(notification);
+            
+            // Show notification
+            setTimeout(() => notification.classList.add('show'), 10);
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => notification.remove(), 300);
+            }, 5000);
+        }
+
+        // AI Email Writer Functions
+        function openAIWriter() {
+            openModal('ai-writer-modal');
+            document.getElementById('ai-generated-email').value = '';
+        }
+        
+        function selectTone(tone) {
+            selectedTone = tone;
+            document.querySelectorAll('.tone-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.getAttribute('data-tone') === tone) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+        
+        function generateAIEmail() {
+            const context = document.getElementById('ai-context').value;
+            const instructions = document.getElementById('ai-instructions').value;
+            const tone = selectedTone;
+            
+            showNotification('AI is generating your email...', 'info');
+            
+            setTimeout(() => {
+                const generatedEmail = createAIEmail(tone, context, instructions);
+                document.getElementById('ai-generated-email').value = generatedEmail;
+                showNotification('Email generated successfully!', 'success');
+            }, 1500);
+        }
+        
+        function createAIEmail(tone, context, instructions) {
+            const recipient = selectedEmail ? selectedEmail.sender.split(' ')[0] : 'Recipient';
+            const templates = {
+                professional: {
+                    reply: `Dear ${recipient},\n\nThank you for your email regarding "${selectedEmail ? selectedEmail.subject : 'the matter'}".\n\n${instructions || 'I have reviewed your message and would like to provide the following response:'}\n\n[Your response here]\n\nI appreciate your time and look forward to your feedback.\n\nBest regards,\n[Your Name]`,
+                    followup: `Dear ${recipient},\n\nI hope this email finds you well.\n\nI am following up on my previous email regarding "${selectedEmail ? selectedEmail.subject : 'the matter'}". ${instructions || 'I wanted to check if you had a chance to review my request.'}\n\nPlease let me know if you need any additional information from my side.\n\nBest regards,\n[Your Name]`
+                },
+                friendly: {
+                    reply: `Hi ${recipient},\n\nThanks for reaching out!\n\n${instructions || 'I wanted to get back to you about what you mentioned.'} Let me know what you think!\n\nCheers,\n[Your Name]`,
+                    followup: `Hey ${recipient},\n\nJust checking in on this!\n\n${instructions || 'Looking forward to hearing from you.'}\n\nBest,\n[Your Name]`
+                }
+            };
+            
+            return templates[tone]?.[context] || templates.professional.reply;
+        }
+        
+        function regenerateAIEmail() {
+            generateAIEmail();
+        }
+        
+        function useAIEmail() {
+            const generatedEmail = document.getElementById('ai-generated-email').value;
+            
+            if (!generatedEmail) {
+                showNotification('Please generate an email first!', 'error');
+                return;
+            }
+            
+            document.getElementById('compose-message').value = generatedEmail;
+            
+            if (selectedEmail) {
+                document.getElementById('compose-to').value = selectedEmail.email;
+                document.getElementById('compose-subject').value = 'Re: ' + selectedEmail.subject;
+            }
+            
+            closeModal('ai-writer-modal');
+            openModal('compose-modal');
+            showNotification('Email loaded into composer!', 'success');
+        }
+
+        // Chart initialization
+        function initializeCharts() {
+            // Destroy existing charts
+            if (window.categoryChart) window.categoryChart.destroy();
+            if (window.responseTimeChart) window.responseTimeChart.destroy();
+            if (window.efficiencyChart) window.efficiencyChart.destroy();
+            if (window.sentimentChart) window.sentimentChart.destroy();
+            
+            initCategoryChart();
+            initResponseTimeChart();
+            initEfficiencyChart();
+            initSentimentChart();
+        }
+
+        function initCategoryChart() {
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            window.categoryChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Work', 'Personal', 'Meetings', 'Urgent', 'Other'],
+                    datasets: [{
+                        label: 'Email Count',
+                        data: [45, 28, 15, 12, 18],
+                        backgroundColor: [
+                            '#6366f1',
+                            '#10b981',
+                            '#f59e0b',
+                            '#ef4444',
+                            '#8b5cf6'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { 
+                                padding: 20,
+                                font: { size: 12 },
+                                usePointStyle: true
+                            }
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+        }
+
+        function initResponseTimeChart() {
+            const ctx = document.getElementById('responseTimeChart').getContext('2d');
+            window.responseTimeChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Avg Response Time (hours)',
+                        data: [4.5, 3.2, 2.8, 3.5, 2.1, 5.2, 4.8],
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 6,
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: '#6366f1',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { 
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { 
+                                display: true, 
+                                text: 'Hours',
+                                font: { weight: 'bold' }
+                            },
+                            grid: { color: 'rgba(0, 0, 0, 0.05)' }
+                        },
+                        x: { 
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function initEfficiencyChart() {
+            const ctx = document.getElementById('efficiencyChart').getContext('2d');
+            window.efficiencyChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+                    datasets: [{
+                        label: 'Time Saved (hours)',
+                        data: [8.5, 12.3, 15.7, 18.2],
+                        backgroundColor: '#10b981',
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { 
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { 
+                                display: true, 
+                                text: 'Hours',
+                                font: { weight: 'bold' }
+                            },
+                            grid: { color: 'rgba(0, 0, 0, 0.05)' }
+                        },
+                        x: { 
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function initSentimentChart() {
+            const ctx = document.getElementById('sentimentChart').getContext('2d');
+            window.sentimentChart = new Chart(ctx, {
+                type: 'polarArea',
+                data: {
+                    labels: ['Very Positive', 'Positive', 'Neutral', 'Negative'],
+                    datasets: [{
+                        label: 'Email Sentiment',
+                        data: [35, 42, 15, 8],
+                        backgroundColor: [
+                            'rgba(16, 185, 129, 0.7)',
+                            'rgba(52, 211, 153, 0.7)',
+                            'rgba(100, 116, 139, 0.7)',
+                            'rgba(251, 146, 60, 0.7)'
+                        ],
+                        borderColor: ['#10b981', '#34d399', '#64748b', '#fb923c'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { 
+                                padding: 15,
+                                font: { size: 12 }
+                            }
+                        }
+                    },
+                    scales: {
+                        r: { 
+                            beginAtZero: true,
+                            grid: { color: 'rgba(0, 0, 0, 0.05)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Additional utility functions
+        function archiveAllRead() {
+            const readEmails = emails.filter(e => !e.unread);
+            const count = readEmails.length;
+            
+            if (count === 0) {
+                showNotification('No read emails to archive', 'info');
+                return;
+            }
+            
+            emails = emails.filter(e => e.unread);
+            stats.total -= count;
+            updateStats();
+            renderEmails();
+            showNotification(`Archived ${count} read emails`, 'success');
+        }
+
+        function scheduleFollowups() {
+            const pendingFollowups = emails.filter(e => e.actionItems && 
+                e.actionItems.some(item => item.status === 'pending'));
+            
+            if (pendingFollowups.length === 0) {
+                showNotification('No pending follow-ups found', 'info');
+                return;
+            }
+            
+            showNotification(`Scheduled ${pendingFollowups.length} follow-ups`, 'success');
+        }
+
+        function importEmails() {
+            showNotification('Importing emails from connected accounts...', 'info');
+            
+            setTimeout(() => {
+                // Simulate importing 5 new emails
+                for (let i = 0; i < 5; i++) {
+                    const newEmail = {
+                        id: emails.length + 1,
+                        sender: 'Imported Sender',
+                        email: `imported${i}@example.com`,
+                        subject: `Imported Email ${i + 1}`,
+                        body: 'This is an imported email.',
+                        preview: 'Imported email content...',
+                        time: 'Just now',
+                        category: 'work',
+                        unread: true,
+                        flagged: false,
+                        priority: 'low'
+                    };
+                    emails.unshift(newEmail);
+                }
+                
+                stats.total += 5;
+                stats.unread += 5;
+                updateStats();
+                renderEmails();
+                showNotification('Successfully imported 5 emails', 'success');
+            }, 2000);
+        }
+
+        function exportAnalytics() {
+            showNotification('Exporting analytics data...', 'info');
+            
+            setTimeout(() => {
+                // Simulate export
+                const data = {
+                    stats: stats,
+                    userFeedback: userFeedbackData,
+                    timestamp: new Date().toISOString()
+                };
+                
+                const dataStr = JSON.stringify(data, null, 2);
+                const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+                
+                const exportFileDefaultName = `email-analytics-${new Date().toISOString().split('T')[0]}.json`;
+                
+                const linkElement = document.createElement('a');
+                linkElement.setAttribute('href', dataUri);
+                linkElement.setAttribute('download', exportFileDefaultName);
+                linkElement.click();
+                
+                showNotification('Analytics exported successfully!', 'success');
+            }, 1000);
+        }
+
+        function toggleDarkMode() {
+            isDarkMode = !isDarkMode;
+            updateDarkMode();
+            showNotification(`${isDarkMode ? 'Dark' : 'Light'} mode activated`, 'info');
+        }
+
+        function updateDarkMode() {
+            if (isDarkMode) {
+                document.body.classList.add('dark-mode');
+                // Additional dark mode styles
+                document.documentElement.style.setProperty('--dark', '#f1f5f9');
+                document.documentElement.style.setProperty('--gray-600', '#cbd5e1');
+            } else {
+                document.body.classList.remove('dark-mode');
+                document.documentElement.style.setProperty('--dark', '#1e293b');
+                document.documentElement.style.setProperty('--gray-600', '#4b5563');
+            }
+        }
+
+        function setupEventListeners() {
+            // Search functionality
+            const searchInput = document.getElementById('emailSearch');
+            if (searchInput) {
+                searchInput.addEventListener('input', debounce(function(e) {
+                    const query = e.target.value.toLowerCase();
+                    if (query.length > 0) {
+                        const filtered = emails.filter(email => 
+                            email.subject.toLowerCase().includes(query) ||
+                            email.sender.toLowerCase().includes(query) ||
+                            email.preview.toLowerCase().includes(query)
+                        );
+                        
+                        const emailList = document.getElementById('email-list');
+                        emailList.innerHTML = '';
+                        
+                        if (filtered.length === 0) {
+                            emailList.innerHTML = `
+                                <div style="text-align: center; padding: 60px 20px; color: var(--gray-600);">
+                                    <div style="font-size: 48px; margin-bottom: 20px; color: var(--gray-300);">
+                                        <i class="fas fa-search"></i>
+                                    </div>
+                                    <h4 style="margin-bottom: 10px;">No emails found</h4>
+                                    <p style="font-size: 14px;">No results for "${query}"</p>
+                                </div>
+                            `;
+                            document.getElementById('email-count').textContent = '0';
+                            return;
+                        }
+                        
+                        filtered.forEach(email => {
+                            const emailItem = createEmailItem(email);
+                            emailList.appendChild(emailItem);
+                        });
+                        
+                        document.getElementById('email-count').textContent = filtered.length;
+                    } else {
+                        renderEmails();
+                    }
+                }, 300));
+            }
+            
+            // Time range selector
+            const timeRange = document.getElementById('time-range');
+            if (timeRange) {
+                timeRange.addEventListener('change', function() {
+                    showNotification(`Analytics updated for: ${this.value}`, 'info');
+                    if (currentPage === 'analytics') {
+                        initializeCharts();
+                    }
+                });
+            }
+        }
+
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+    </script>
+</body>
+</html>
